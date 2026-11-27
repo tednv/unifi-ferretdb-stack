@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+[Unit]
+Description=Build qualify and update the FerretDB repository
+After=docker.service
+Requires=docker.service
+[Service]
+Type=oneshot
+UMask=0077
+TimeoutStartSec=2h
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
+ExecStart=/usr/bin/flock --exclusive /var/lib/ferretdb-deployment/production-updates/maintenance.lock /usr/bin/python3 /opt/ferretdb-deployment/source_updates.py --config /opt/ferretdb-deployment/fork-updates-private.json --apply

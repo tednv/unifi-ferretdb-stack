@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Build locally using the verified OS image and matching bridge prepared by setup.
+ARG UNIFI_OS_IMAGE
+FROM ${UNIFI_OS_IMAGE}
+ARG JDBC_JAR=postgresql-42.7.10.jar
+COPY unifi-network.deb /tmp/unifi-network.deb
+RUN printf '#!/bin/sh\nexit 101\n' > /usr/sbin/policy-rc.d \
+    && chmod 755 /usr/sbin/policy-rc.d \
+    && mkdir /tmp/dpkg-runtime-hooks \
+    && mv /etc/dpkg/dpkg.cfg.d/015-ubnt-dpkg-status /etc/dpkg/dpkg.cfg.d/020-ubnt-dpkg-cache /tmp/dpkg-runtime-hooks/ \
+    && dpkg -i /tmp/unifi-network.deb \
+    && mv /tmp/dpkg-runtime-hooks/* /etc/dpkg/dpkg.cfg.d/ \
+    && rmdir /tmp/dpkg-runtime-hooks \
+    && rm /tmp/unifi-network.deb /usr/sbin/policy-rc.d
+COPY native-statistics-bridge.jar ${JDBC_JAR} /opt/ferretdb-bridge/
+RUN mkdir -p /usr/lib/unifi/ferretdb-native-bridge \
+    && chmod 644 /opt/ferretdb-bridge/*.jar \
+    && ln -s /opt/ferretdb-bridge/${JDBC_JAR} /usr/lib/unifi/ferretdb-native-bridge/${JDBC_JAR}
+COPY os-entrypoint.sh /opt/ferretdb-deployment/os-entrypoint.sh
+RUN chmod 755 /opt/ferretdb-deployment/os-entrypoint.sh
+ENTRYPOINT ["/opt/ferretdb-deployment/os-entrypoint.sh"]
