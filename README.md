@@ -1,18 +1,26 @@
 # unifi-ferretdb-stack
 
-Replace UniFi's MongoDB server dependency with FerretDB and PostgreSQL/DocumentDB. This repo builds the images and generates Docker/Portainer stacks for UniFi OS Server or standalone UniFi Network, with migration, daily updates, backups and rollback.
+Replace UniFi Network 10.6's MongoDB server dependency with FerretDB and PostgreSQL/DocumentDB. This repo builds the images and generates Docker/Portainer stacks for UniFi OS Server or standalone UniFi Network, with migration, daily updates, backups and rollback.
 
-UniFi OS Server includes an embedded MongoDB server, and standalone Network deployments commonly pair the controller with a separate MongoDB container. Here, UniFi talks to FerretDB through the MongoDB-compatible interface, while PostgreSQL stores the data through the DocumentDB extension. No MongoDB server runs in this deployment. The OS image's embedded MongoDB services are disabled; any bundled MongoDB files remain part of the vendor package.
+The tested UniFi OS Server 5.1.42 includes an embedded MongoDB server, and standalone Network deployments commonly pair the controller with a separate MongoDB container. Here, UniFi talks to FerretDB through the MongoDB-compatible interface, while PostgreSQL stores the data through the DocumentDB extension. No MongoDB server runs in this deployment. The OS image's embedded MongoDB services are disabled; any bundled MongoDB files remain part of the vendor package.
 
 The purpose is a durable PostgreSQL backend with substantially less idle disk activity and CPU overhead. The compatibility changes keep UniFi working, the pg_cron patch removes unused maintenance writes, and scheduled TTL, index maintenance and PostgreSQL durability remain enabled.
 
 It can replace an existing community-script UniFi installation, including one hosted on Proxmox. The name describes the software being connected. This is an independent project, not affiliated with or endorsed by Ubiquiti, the FerretDB project or the community-script projects it can replace. See [licensing and component boundaries](LICENSING.md).
 
+## UniFi version scope
+
+The tested UniFi deployment is Network 10.6.109, standalone or inside UniFi OS Server 5.1.42. These versions use the MongoDB interface for application data, which this project replaces with FerretDB and PostgreSQL/DocumentDB.
+
+[UniFi Network 11 migrates the application database to native PostgreSQL](https://community.ui.com/releases/UniFi-Network-Application-11-0-97/15662d06-8122-44e2-a1ba-af5d71b8a045). A fresh Network 11 deployment does not need this project's FerretDB layer or its 10.6 native-statistics bridge. The inspected 11.0.104 package retains MongoDB dependencies and migration code; their presence does not mean MongoDB remains the normal application backend.
+
+Running UniFi in Docker does not change this version distinction. This project's Network 10.6 compatibility tests and performance measurements do not establish compatibility with, or an improvement over, native Network 11. The LibreChat results remain separate from UniFi's database migration.
+
 ## Why this exists
 
 MongoDB can keep writing journals and checkpoints while the application using it is idle. That background activity in LibreChat deployments motivated a PostgreSQL-backed replacement with lower idle disk activity and CPU use, while retaining durable writes and scheduled cleanup.
 
-UniFi needs additional MongoDB-compatible behavior and native-statistics support to run correctly with this backend. The compatibility fixes are maintained in [tednv/FerretDB](https://github.com/tednv/FerretDB). This repo builds and deploys them with the matching bridge, database image and recovery tools.
+UniFi Network 10.6 needs additional MongoDB-compatible behavior and native-statistics support to run correctly with this backend. The compatibility fixes are maintained in [tednv/FerretDB](https://github.com/tednv/FerretDB). This repo builds and deploys them with the matching bridge, database image and recovery tools.
 
 The deployment includes the compatibility gateway, the pg_cron idle-write fix and a matching native-statistics bridge. It provides:
 
