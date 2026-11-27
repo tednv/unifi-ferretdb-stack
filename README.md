@@ -1,6 +1,10 @@
 # unifi-ferretdb-stack
 
-Run UniFi OS Server or standalone UniFi Network with FerretDB and PostgreSQL/DocumentDB. This repo builds the required images and generates Docker/Portainer stacks, with migration, daily updates, backups and rollback.
+Replace UniFi's MongoDB server dependency with FerretDB and PostgreSQL/DocumentDB. This repo builds the images and generates Docker/Portainer stacks for UniFi OS Server or standalone UniFi Network, with migration, daily updates, backups and rollback.
+
+UniFi OS Server includes an embedded MongoDB server, and standalone Network deployments commonly pair the controller with a separate MongoDB container. Here, UniFi talks to FerretDB through the MongoDB-compatible interface, while PostgreSQL stores the data through the DocumentDB extension. No MongoDB server runs in this deployment. The OS image's embedded MongoDB services are disabled; any bundled MongoDB files remain part of the vendor package.
+
+The purpose is a durable PostgreSQL backend with substantially less idle disk activity and CPU overhead. The compatibility changes keep UniFi working, the pg_cron patch removes unused maintenance writes, and scheduled TTL, index maintenance and PostgreSQL durability remain enabled.
 
 It can replace an existing community-script UniFi installation, including one hosted on Proxmox. The name describes the software being connected. This is an independent project, not affiliated with or endorsed by Ubiquiti, the FerretDB project or the community-script projects it can replace. See [licensing and component boundaries](LICENSING.md).
 
@@ -18,7 +22,7 @@ The deployment includes the compatibility gateway, the pg_cron idle-write fix an
 - Daily qualified controller and gateway updates, with PostgreSQL upgrades handled separately.
 - Verified backups, snapshot rollback and saved Portainer definitions that track accepted images.
 
-The underlying lab work recorded zero database-file writes and zero new write-ahead log data during a settled 90-second idle confirmation, while scheduled maintenance continued. Replacing per-connection polling reduced gateway CPU from 1.883% to 0.071% under unattended synthetic device traffic. See [idle-write results](https://github.com/tednv/FerretDB/blob/main/compat/IDLE_WRITES.md) and [application and performance results](https://github.com/tednv/FerretDB/blob/main/compat/TEST_RESULTS.md) for the measurements and test conditions.
+In ten-minute database-only idle measurements, MongoDB wrote 9.66 MiB with diagnostics enabled and 7.98 MiB with diagnostics disabled. PostgreSQL/DocumentDB wrote 1.23 MiB, about 85–87% less. After the pg_cron fix, a settled 90-second confirmation recorded zero block writes, zero database-file writes and zero new write-ahead log data while scheduled maintenance continued. Replacing per-connection polling reduced gateway CPU from 1.883% to 0.071% under unattended synthetic device traffic, about 96% lower. See [idle-write results](https://github.com/tednv/FerretDB/blob/main/compat/IDLE_WRITES.md) and [application and performance results](https://github.com/tednv/FerretDB/blob/main/compat/TEST_RESULTS.md) for the measurements and test conditions.
 
 Generated configuration, credentials, application data and logs stay outside the repo.
 
